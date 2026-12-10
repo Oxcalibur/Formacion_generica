@@ -685,12 +685,14 @@ def llamar_gemini_con_rotacion_y_reintento(model_name, contents, config=None, ma
     try:
         for key in st.secrets:
             if key.startswith("GOOGLE_API_KEY"):
-                api_keys.append(st.secrets[key])
+                val = str(st.secrets[key] or "").strip().strip('"').strip("'")
+                if val and val not in api_keys:
+                    api_keys.append(val)
     except Exception:
         pass
         
     if not api_keys:
-        single_key = os.environ.get("GOOGLE_API_KEY")
+        single_key = str(os.environ.get("GOOGLE_API_KEY") or "").strip().strip('"').strip("'")
         if single_key:
             api_keys.append(single_key)
             
