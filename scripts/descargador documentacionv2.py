@@ -827,9 +827,240 @@ Regla estricta: si un dato exacto del último mes no aparece confirmado con cert
         return False
 
 
+def _cargar_contexto_feedback_kb(manifest: dict) -> str:
+    """
+    Recopila huecos y feedback real reciente desde:
+      1. Google Sheets (`QA_Aprendizajes` -> kb_gaps y `Prompts_Inmobiliaria` -> feedback 👎)
+      2. Archivos locales recientes si existen (`qa_report_latest.md`, `arena_benchmark_delta.json`)
+    """
+    bloques: list[str] = []
+
+    # A. Local: qa_report_latest.md y arena_benchmark_delta.json
+    qa_md = RAIZ_PROYECTO / "qa_report_latest.md"
+    if qa_md.exists():
+        txt = qa_md.read_text(encoding="utf-8", errors="replace")
+        if "## 4. Huecos detectados en knowledge_base" in txt:
+            parte = txt.split("## 4. Huecos detectados en knowledge_base", 1)[1][:3000]
+            bloques.append("### Huecos del último qa_report_latest.md\n" + parte)
+
+    arena_json = RAIZ_PROYECTO / "arena_benchmark_delta.json"
+    if arena_json.exists():
+        try:
+            adata = json.loads(arena_json.read_text(encoding="utf-8"))
+            deltas_con = []
+            for r in adata.get("results") or []:
+                for d in r.get("deltas_para_nuestro_asesor") or []:
+                    if str(d.get("cubo", "")).upper() == "CONOCIMIENTO":
+                        deltas_con.append(f"- [{r.get('case_id')}] {d.get('detalle')}")
+            if deltas_con:
+                bloques.append("### Deltas de CONOCIMIENTO del último Arena Benchmark\n" + "\n".join(deltas_con[:10]))
+        except Exception:
+            pass
+
+    # B. Google Sheets (QA_Aprendizajes + Prompts_Inmobiliaria con 👎)
+    gs_url = os.environ.get("GSHEETS_SPREADSHEET_URL", "").strip()
+    gs_sa_raw = os.environ.get("GSHEETS_SERVICE_ACCOUNT_JSON", "").strip()
+    secrets_path = RAIZ_PROYECTO / ".streamlit" / "secrets.toml"
+    sa_dict = None
+
+    if gs_sa_raw:
+        try:
+            sa_dict = json.loads(gs_sa_raw)
+        except Exception:
+            sa_dict = None
+
+    if (not gs_url or not sa_dict) and secrets_path.exists():
+        try:
+            import tomllib
+            sec = tomllib.loads(secrets_path.read_text(encoding="utf-8"))
+            gs_conf = (sec.get("connections") or {}).get("gsheets") or {}
+            if not gs_url and gs_conf.get("spreadsheet"):
+                gs_url = str(gs_conf["spreadsheet"]).strip()
+            if not sa_dict and gs_conf.get("private_key") and gs_conf.get("client_email"):
+                sa_keys = (
+                    "type", "project_id", "private_key_id", "private_key", "client_email",
+                    "client_id", "auth_uri", "token_uri", "auth_provider_x509_cert_url", "client_x509_cert_url",
+                )
+                sa_dict = {k: gs_conf[k] for k in sa_keys if k in gs_conf}
+        except Exception:
+            pass
+
+    if gs_url and sa_dict:
+        try:
+            import gspread
+            from google.oauth2.service_account import Credentials
+
+            creds = Credentials.from_service_account_info(
+                sa_dict,
+                scopes=[
+                    "https://www.googleapis.com/auth/spreadsheets.readonly",
+                    "https://www.googleapis.com/auth/drive.readonly",
+                ],
+            )
+            gc = gspread.authorize(creds)
+            m = re.search(r"/spreadsheets/d/([a-zA-Z0-9_-]+)", gs_url)
+            sh = gc.open_by_key(m.group(1) if m else gs_url)
+
+            # 1) Últimas 3 auditorías de QA_Aprendizajes
+            try:
+                ws_qa = sh.worksheet(os.environ.get("QA_WORKSHEET_NAME", "QA_Aprendizajes"))
+                qa_rows = ws_qa.get_all_records()
+                recientes = qa_rows[-3:] if qa_rows else []
+                qa_lines = []
+                for row in recientes:
+                    f_aud = str(row.get("audit_date") or "").strip()
+                    gaps = str(row.get("kb_gaps") or "").strip()
+                    summ = str(row.get("summary") or "").strip()
+                    if gaps:
+                        qa_lines.append(f"- [{f_aud}] Resumen: {summ[:350]} | Huecos KB: {gaps[:1200]}")
+                if qa_lines:
+                    bloques.append("### Auditorías QA_Aprendizajes recientes\n" + "\n".join(qa_lines))
+            except Exception as e_qa:
+                print(f"[AVISO FEEDBACK KB] No se pudo leer QA_Aprendizajes: {e_qa}")
+
+            # 2) Prompts con feedback 👎 Mejorable en Prompts_Inmobiliaria
+            try:
+                ws_pr = sh.worksheet(os.environ.get("PROMPTS_WORKSHEET_NAME", "Prompts_Inmobiliaria"))
+                pr_rows = ws_pr.get_all_records()
+                disliked = []
+                for row in reversed(pr_rows):
+                    fb = str(row.get("feedback_usuario") or "").strip()
+                    p = str(row.get("prompt") or "").strip()
+                    if ("👎" in fb or "mejorable" in fb.lower()) and p:
+                        disliked.append(f"- [{row.get('timestamp', '')}] ({row.get('especialistas', '')}): {p[:350]}")
+                    if len(disliked) >= 8:
+                        break
+                if disliked:
+                    bloques.append("### Prompts reales con feedback negativo (👎)\n" + "\n".join(disliked))
+            except Exception as e_pr:
+                print(f"[AVISO FEEDBACK KB] No se pudo leer Prompts_Inmobiliaria: {e_pr}")
+        except Exception as e_gs:
+            print(f"[AVISO FEEDBACK KB] Conexión Google Sheets omitida: {e_gs}")
+
+    return "\n\n".join(bloques).strip()
+
+
+def enriquecer_kb_con_feedback(manifest: dict) -> bool:
+    """
+    Capa semanal de auto-mejora de knowledge_base/ basada en feedback real:
+    Analiza `QA_Aprendizajes`, feedback 👎 de `Prompts_Inmobiliaria` y deltas de Arena,
+    contrasta con fuentes oficiales vía Google Search y añade o amplía hasta 2 guías/secciones
+    verificadas (SIN sobrescribir nunca textos literales del BOE en 01_Normativa_Estatal_Vigente).
+    """
+    client, types = _init_kb_agent_client()
+    if not client:
+        return False
+
+    contexto_fb = _cargar_contexto_feedback_kb(manifest)
+    if not contexto_fb:
+        print("[FEEDBACK KB] Sin feedback nuevo o huecos pendientes para enriquecer.")
+        return False
+
+    archivos_kb = sorted(
+        str(p.relative_to(DIR_KB)).replace("\\", "/")
+        for p in DIR_KB.rglob("*.md")
+        if p.is_file()
+    )
+    historial = manifest.get("FEEDBACK_ENRICHMENT_HISTORY", [])[-10:]
+    hoy = date.today().isoformat()
+    model_name = os.environ.get("GEMINI_KB_AGENT_MODEL", "gemini-3.8-flash")
+
+    prompt = f"""Eres el arquitecto de conocimiento inmobiliario (España) del Asesor Inmobiliario Integral. Hoy es {hoy}.
+Tu misión semanal es enriquecer `knowledge_base/` a partir del feedback real de usuarios y auditorías QA, verificando cada dato en fuentes oficiales (boe.es, agenciatributaria.gob.es, dgt, tribunal supremo, mivau.gob.es) mediante Google Search.
+
+ARCHIVOS ACTUALES EN knowledge_base/:
+{json.dumps(archivos_kb, ensure_ascii=False, indent=2)}
+
+ÚLTIMAS MEJORAS YA APLICADAS (NO REPETIR):
+{json.dumps(historial, ensure_ascii=False, indent=2)}
+
+FEEDBACK Y HUECOS DETECTADOS:
+{contexto_fb[:9000]}
+
+INSTRUCCIONES ESTRICTAS:
+1. Detecta como máximo **2 huecos reales de conocimiento** que NO estén ya cubiertos en los archivos actuales ni en las mejoras ya aplicadas.
+2. Si todo el feedback relevante ya está cubierto en los archivos existentes, devuelve `"mejoras": []`.
+3. Para cada mejora real:
+   - Puede ser `"accion": "crear"` un archivo nuevo en `02_Jurisprudencia_y_Criterios/`, `04_Datos_Volatiles_y_CCAA/`, `05_Fiscalidad_y_Financiacion/` o `06_Estrategia_Inversion_y_Mercado/` (con prefijo `80_...md`), O
+   - `"accion": "anexar"` una nueva sección `## ...` al final de un archivo curado existente (NUNCA toques `01_Normativa_Estatal_Vigente/`).
+4. Redacta contenido técnico accionable, conciso, con citas legales verificadas y sin inventar sentencias ni códigos.
+
+Responde ÚNICAMENTE con un JSON válido:
+{{
+  "mejoras": [
+    {{
+      "accion": "crear" | "anexar",
+      "ruta_relativa_kb": "06_Estrategia_Inversion_y_Mercado/80_ejemplo.md",
+      "resumen_tema": "Tema cubierto en 1 línea",
+      "contenido_markdown": "Contenido Markdown completo (con frontmatter YAML si accion=='crear', o empezando por '## Título' si accion=='anexar')"
+    }}
+  ]
+}}"""
+
+    try:
+        resp = client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                temperature=0.1,
+                max_output_tokens=4096,
+            ),
+        )
+        raw = (getattr(resp, "text", None) or "").strip()
+        raw_clean = raw.replace("```json", "").replace("```", "").strip()
+        brace = raw_clean.find("{")
+        if brace == -1:
+            print("[FEEDBACK KB] Sin JSON estructurado devuelto; sin cambios.")
+            return False
+        data, _ = json.JSONDecoder().raw_decode(raw_clean[brace:])
+    except Exception as e:
+        print(f"[AVISO FEEDBACK KB] Error generando enriquecimiento: {e}")
+        return False
+
+    carpetas_permitidas = (
+        "02_Jurisprudencia_y_Criterios/",
+        "04_Datos_Volatiles_y_CCAA/",
+        "05_Fiscalidad_y_Financiacion/",
+        "06_Estrategia_Inversion_y_Mercado/",
+    )
+    hubo_cambios = False
+    for m in (data.get("mejoras") or [])[:2]:
+        if not isinstance(m, dict):
+            continue
+        accion = str(m.get("accion") or "").strip().lower()
+        rel = str(m.get("ruta_relativa_kb") or "").strip().replace("\\", "/").lstrip("/")
+        contenido = str(m.get("contenido_markdown") or "").strip()
+        resumen = str(m.get("resumen_tema") or rel).strip()
+
+        if not rel.endswith(".md") or ".." in rel or not rel.startswith(carpetas_permitidas) or len(contenido) < 120:
+            print(f"[FEEDBACK KB - DESCARTADA] Ruta o contenido no válido: {rel}")
+            continue
+
+        destino = DIR_KB / rel
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        if accion == "crear" and not destino.exists():
+            destino.write_text(contenido + "\n", encoding="utf-8")
+            print(f"[FEEDBACK KB - CREADO] knowledge_base/{rel} ({resumen})")
+            hubo_cambios = True
+        elif accion == "anexar" and destino.exists():
+            prev = destino.read_text(encoding="utf-8")
+            destino.write_text(prev.rstrip() + "\n\n" + contenido + "\n", encoding="utf-8")
+            print(f"[FEEDBACK KB - AMPLIADO] knowledge_base/{rel} ({resumen})")
+            hubo_cambios = True
+        else:
+            continue
+
+        manifest.setdefault("FEEDBACK_ENRICHMENT_HISTORY", []).append(
+            {"fecha": hoy, "ruta": rel, "resumen": resumen[:160]}
+        )
+
+    return hubo_cambios
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Generador y actualizador inteligente de knowledge_base inmobiliaria (BOE + Agente IA + Zonas Tensionadas + Guías)."
+        description="Generador y actualizador inteligente de knowledge_base inmobiliaria (BOE + Agente IA + Feedback Semanal + Zonas Tensionadas + Guías)."
     )
     parser.add_argument(
         "--forzar",
@@ -840,6 +1071,11 @@ def main():
         "--con-agente",
         action="store_true",
         help="Activa la capa agéntica (Gemini + Google Search) para descubrir nuevas leyes/resoluciones BOE (verificadas contra API BOE) y actualizar el Radar Vivo (IRAV, Euríbor, CCAA, DGT).",
+    )
+    parser.add_argument(
+        "--con-feedback",
+        action="store_true",
+        help="Enriquece knowledge_base/ semanalmente a partir de QA_Aprendizajes y feedback negativo (👎) de Google Sheets.",
     )
     parser.add_argument(
         "--regenerar-guias",
@@ -876,6 +1112,11 @@ def main():
     if args.con_agente:
         print("\n2B) Actualizando Radar Vivo de mercado, IRAV, Euríbor y CCAA con agente...\n")
         if actualizar_radar_vivo_con_agente(manifest):
+            hubo_cambios = True
+
+    if args.con_feedback:
+        print("\n2C) Enriqueciendo knowledge_base/ con feedback real y auditorías QA...\n")
+        if enriquecer_kb_con_feedback(manifest):
             hubo_cambios = True
 
     if hubo_cambios or not ARCHIVO_MANIFEST.exists():
