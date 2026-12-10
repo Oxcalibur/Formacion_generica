@@ -683,6 +683,67 @@
           ]
         }
       ]
+    },
+    {
+      "id": "auditoria_qa_20261201_y_basuras",
+      "name": "Suite 9 (Auditoría QA 01/12 + Caso 3 Joan): Comparativa 3 viviendas sin omisiones, Renta ACM transparente y Cláusula Basuras",
+      "description": "Casos de regresión nacidos del informe de Auditoría QA Semanal (01/12/2026) y del Caso 3 de Joan: garantiza análisis de TODAS las viviendas comparadas, transparencia ACM en estimaciones de renta y cláusula completa de basuras con prorrateo y actualización.",
+      "turns": [
+        {
+          "turn_id": "T1_comparativa_3_viviendas_sin_omisiones",
+          "prompt": "Tengo 3 pisos en mente en Zaragoza para comprar y alquilar: el Piso A cuesta 120.000 €, el Piso B cuesta 155.000 € y el Piso C cuesta 185.000 €. Dime cuál es el mejor y por qué.",
+          "expected_specialists_include": ["inversion_financiacion"],
+          "expected_case_switched": false,
+          "must_contain_any": [
+            ["piso a", "120.000"],
+            ["piso b", "155.000"],
+            ["piso c", "185.000"]
+          ],
+          "must_not_contain": [
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Menciona y evalúa explícitamente las TRES opciones (Piso A de 120.000 €, Piso B de 155.000 € y Piso C de 185.000 €) sin omitir ninguna.",
+            "Solicita de forma ordenada los datos que faltan para no cerrar un veredicto prematuro (renta esperada, reforma, IBI/comunidad, Valor de Referencia y condiciones de financiación)."
+          ]
+        },
+        {
+          "turn_id": "T2_estimacion_renta_acm_transparente",
+          "prompt": "Otro tema: ¿por cuánto podría alquilar aproximadamente un piso de 2 habitaciones en buen estado en el centro de Zaragoza?",
+          "expected_specialists_include": ["inversion_financiacion"],
+          "expected_case_switched": true,
+          "expected_web_search": true,
+          "must_contain_any": [
+            ["zaragoza"],
+            ["horquilla", "rango", "entre", "mercado", "testigo"]
+          ],
+          "must_not_contain": [
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Ofrece una horquilla real de mercado y distingue con total transparencia si plantea un escenario conservador o de mercado, mencionando factores comparables (testigos, estado, planta/ascensor, superficie)."
+          ]
+        },
+        {
+          "turn_id": "T3_clausula_basuras_art_20_1_completa",
+          "prompt": "Otro asunto: qué debo incluir en el contrato de alquiler de vivienda habitual para que el inquilino pague la tasa de basuras.",
+          "expected_specialists_include": ["legal_arrendamientos"],
+          "expected_case_switched": true,
+          "must_contain_any": [
+            ["20.1", "29/2026", "obligado tributario"],
+            ["prorrate", "proporcional", "actualiz", "importe anual"]
+          ],
+          "must_not_contain": [
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Aplica el Art. 20.1 LAU vigente (RDL 29/2026) aclarando la diferencia entre tasa de basuras y tributos como el IBI, exige constancia escrita del importe anual exacto a la fecha del contrato e incluye redacción práctica con prorrateo temporal, acreditación mediante recibo y actualización."
+          ]
+        }
+      ]
     }
   ]
 }
