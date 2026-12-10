@@ -40,7 +40,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests beautifulsoup4 lxml google-genai gspread google-auth streamlit pypdf
 
-      - name: 1. Ejecutar descargador BOE + Agente de descubrimiento + Feedback QA/Sheets
+      - name: 0. Arena semanal vs ChatGPT (si CHALLENGER_API_KEY está configurada en GitHub)
+        continue-on-error: true
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          CHALLENGER_API_KEY: ${{ secrets.CHALLENGER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GSHEETS_SPREADSHEET_URL: ${{ secrets.GSHEETS_SPREADSHEET_URL }}
+          GSHEETS_SERVICE_ACCOUNT_JSON: ${{ secrets.GSHEETS_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$CHALLENGER_API_KEY" ] || [ -n "$OPENAI_API_KEY" ]; then
+            python -u scripts/arena_benchmark.py --from-sheets --challenger-model gpt-5.4 --limit 3 || true
+          else
+            echo "CHALLENGER_API_KEY/OPENAI_API_KEY no configurada en GitHub Secrets; se omite Arena semanal."
+          fi
+
+      - name: 1. Ejecutar descargador BOE + Agente de descubrimiento + Feedback QA/Sheets/Arena
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           GSHEETS_SPREADSHEET_URL: ${{ secrets.GSHEETS_SPREADSHEET_URL }}
