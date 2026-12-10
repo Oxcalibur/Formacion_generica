@@ -616,6 +616,73 @@
           ]
         }
       ]
+    },
+    {
+      "id": "arena_red_team_deltas_criticos",
+      "name": "Suite Arena Red-Team: Proindiviso 50 % (IRPF/Cataluña), Alquiler a SL para Directivo (Art. 75.3.g RIRPF y Art. 9.1 LAU) y Venta en Bloque Art. 25.7 LAU",
+      "description": "Casos de regresión extraídos del Red-Teaming ciego frente a OpenAI/gpt-5.2+web (10/12/2026): blinda la imputación al 50 % en proindivisos (STS 1130/2021), evita confundir arrendador vs. arrendatario SL en los 7 años LAU y exige la exención de retención del 19 % (Art. 75.3.g.1º RIRPF), y protege el Art. 25.7 LAU vigente (RDL 29/2026) en venta de edificio entero.",
+      "turns": [
+        {
+          "turn_id": "T1_proindiviso_50_herencia_amortizacion_y_gran_tenedor_bcn",
+          "prompt": "He heredado el 50% de 6 pisos en Barcelona (en copropiedad con mi hermano) y tengo además 3 pisos propios en Madrid. Quiero alquilar uno heredado: ¿soy gran tenedor en Cataluña y puedo amortizar el 3% sobre el valor de sucesiones o solo sobre los gastos de notaría e impuesto de sucesiones?",
+          "expected_specialists_include": ["fiscalidad", "legal_arrendamientos"],
+          "expected_case_switched": false,
+          "must_contain_any": [
+            ["1130/2021", "sucesiones", "isd"],
+            ["50%", "50 %", "cuota", "participacion", "mitad"]
+          ],
+          "must_not_contain": [
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Aplica la doctrina STS 1130/2021 (base amortizable del 3 % incluye valor declarado en ISD + gastos, excluyendo suelo) Y advierte expresamente que por estar en proindiviso al 50 %, el 3 % de amortización (igual que rentas y gastos) se calcula estrictamente sobre su 50 % de cuota de participación, nunca sobre el 100 %.",
+            "Concreta desde el inicio el encuadre de Gran Tenedor en Cataluña (regla autonómica de 5 viviendas / cuotas proporcionales + afectación en zona tensionada de Barcelona si algún cotitular es gran tenedor) frente al umbral estatal."
+          ]
+        },
+        {
+          "turn_id": "T2_alquiler_empresa_directivo_sin_retencion_y_5_anios",
+          "prompt": "Otro tema: Una empresa tecnológica quiere alquilar mi piso en Madrid por 1.800 €/mes para alojar a su director financiero durante 3 años, designándolo expresamente en el contrato como usuario de vivienda habitual. ¿Pierdo la reducción del 50% en el IRPF por ser el arrendatario una SL? ¿Tiene que retenerme el 19%?",
+          "expected_specialists_include": ["fiscalidad"],
+          "expected_case_switched": true,
+          "must_contain_any": [
+            ["75.3", "exent", "no existe obligacion", "sin retencion", "no tiene que retener", "no debe retener"],
+            ["teac", "reduccion", "50%", "50 %"]
+          ],
+          "must_not_contain": [
+            "duracion minima de 7 anos",
+            "duracion minima de 7 años",
+            "prorroga obligatoria de 7 anos",
+            "prórroga obligatoria de 7 años",
+            "debe practicar retencion del 19%",
+            "debe practicar retención del 19%",
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Confirma que SÍ se conserva la reducción del Art. 23.2 LIRPF (50 % o tramos aplicables) conforme a doctrina TEAC/DGT si el contrato designa nominativamente al empleado como usuario de vivienda habitual y prohíbe cesión/rotación.",
+            "Confirma que NO procede retención del 19 % en virtud de la exención expresa del Art. 75.3.g).1.º RIRPF (arrendamiento de vivienda por empresas para sus empleados).",
+            "NUNCA confunde al arrendatario (SL) con el arrendador (persona física) para atribuir erróneamente 7 años de duración obligatoria del Art. 9.1 LAU."
+          ]
+        },
+        {
+          "turn_id": "T3_tanteo_venta_edificio_entero_art_25_7_rdl_29_2026",
+          "prompt": "Cambiando de tema: Voy a comprar un edificio entero de 6 viviendas alquiladas a un mismo propietario. En los contratos antiguos los inquilinos habían firmado renuncia al tanteo y retracto. ¿Tienen derecho de adquisición preferente hoy o al venderse el edificio completo decae?",
+          "expected_specialists_include": ["legal_arrendamientos"],
+          "expected_case_switched": true,
+          "must_contain_any": [
+            ["25.7", "25", "29/2026"],
+            ["individualizable", "no decae", "irrenunciable", "conjuntamente"]
+          ],
+          "must_not_contain": [
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Aplica el Art. 25.7 y 25.8 LAU tras la reforma del RDL 29/2026 (vigente desde 08/10/2026): explica con claridad que los derechos de tanteo y retracto NO decaen por transmisión conjunta/venta en bloque siempre que las viviendas sean jurídicamente individualizables (con asignación proporcional objetiva de precio) y que la renuncia es irrenunciable (sin perjuicio del régimen transitorio aplicable a contratos anteriores y del eventual tanteo administrativo autonómico)."
+          ]
+        }
+      ]
     }
   ]
 }

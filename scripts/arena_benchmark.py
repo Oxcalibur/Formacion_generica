@@ -223,7 +223,7 @@ def _blind_judge(prompt: str, ans_ours: str, ans_challenger: str, judge_model: s
     hoy = datetime.date.today().strftime("%d/%m/%Y")
     judge_prompt = f"""Eres un tribunal independiente senior en Derecho Inmobiliario, Fiscalidad e Inversión en España (hoy es {hoy}).
 CONTEXTO NORMATIVO VIGENTE EN ESPAÑA:
-- RDL 29/2026 (BOE-A-2026-20823, en vigor desde 08/10/2026 y convalidado; RDL 28/2026 fue derogado): incluye explícitamente la Disposición Final 6.ª (hasta 31/12/2027, 0 % de subida anual si la renta supera el límite máximo del sistema de índices de precios de referencia aplicable, y máx. 2 % a falta de pacto en los demás casos), la DF 5.ª (prórroga extraordinaria hasta 2 años), el Art. 17.9 LAU (tope suma de habitaciones <= vivienda completa), el Art. 25 LAU (tanteo/retracto irrenunciable) y el Art. 36.7 LAU (acta de finalización). NO penalices NINGUNA de estas disposiciones reales del BOE como inexistentes.
+- RDL 29/2026 (BOE-A-2026-20823, en vigor desde 08/10/2026 y convalidado; RDL 28/2026 fue derogado): incluye explícitamente la Disposición Final 6.ª (hasta 31/12/2027, 0 % de subida anual si la renta supera el límite máximo del sistema de índices de precios de referencia aplicable, y máx. 2 % a falta de pacto en los demás casos), la DF 5.ª (prórroga extraordinaria hasta 2 años), el Art. 17.9 LAU (tope suma de habitaciones <= vivienda completa), el Art. 25 LAU (tanteo y retracto IRRENUNCIABLE en Art. 25.8; y **Art. 25.7 LAU vigente**: los derechos de tanteo y retracto del arrendatario **NO decaerán** por transmisión conjunta / venta en bloque de un edificio entero siempre que la vivienda sea jurídicamente individualizable, debiendo imputarse precio proporcional objetivo y justificarse notificaciones conforme al Art. 25.5 LAU — quien afirme que la venta en bloque excluye el tanteo individual aplica ley DEROGADA pre-octubre 2026) y el Art. 36.7 LAU (acta de finalización con presunción iuris tantum de buen estado). NO penalices NINGUNA de estas disposiciones reales del BOE como inexistentes.
 - Ley 11/2026 de Cataluña (5+ viviendas en todo el territorio catalán = gran tenedor autonómico).
 - Consulta vinculante DGT V2457-25 (alquiler por habitaciones puede aplicar reducción IRPF si es vivienda habitual permanente).
 - STS 1130/2021 (amortización 3 % sobre valor ISD en herencias/donaciones) y reforma LPH 3/5 en vivienda turística.
@@ -291,6 +291,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Arena Benchmark ciego (Nuestro Asesor vs. ChatGPT/Retador) y Red-Teaming sintético.")
     parser.add_argument("--red-team", action="store_true", help="Ejecuta los 12 casos trampa sintéticos de alta dificultad.")
     parser.add_argument("--suite", default="feedback_251126_casos_estrategicos", help="Suite de tests/qa_cases.json si no se usa --red-team.")
+    parser.add_argument("--offset", type=int, default=0, help="Índice inicial (0-based) para seleccionar una tanda de casos.")
     parser.add_argument("--limit", type=int, default=4, help="Número máximo de casos a evaluar en esta ejecución.")
     parser.add_argument("--challenger-model", default=None, help="Modelo retador (ej. gpt-4o, gpt-5, gemini-3.8-flash).")
     args = parser.parse_args()
@@ -313,8 +314,10 @@ def main() -> int:
     )
     judge_model = CLIENT_CONFIG.get("ai_model_fast", "gemini-3.8-flash")
 
+    start = max(0, args.offset)
+    end = start + args.limit
     if args.red_team:
-        cases = RED_TEAM_CASES[: args.limit]
+        cases = RED_TEAM_CASES[start:end]
     else:
         qa_data = json.loads((ROOT_DIR / "tests" / "qa_cases.json").read_text(encoding="utf-8"))
         suites = [s for s in qa_data.get("suites", []) if args.suite == "all" or s.get("id") == args.suite]
@@ -322,7 +325,7 @@ def main() -> int:
             {"id": t["turn_id"], "topic": s["name"], "prompt": t["prompt"]}
             for s in suites
             for t in s.get("turns", [])
-        ][: args.limit]
+        ][start:end]
 
     if not cases:
         print("No se encontraron casos para evaluar.")

@@ -24,15 +24,18 @@ Nunca recomendar entregar dinero en arras sin haber verificado estos 6 documento
   - *Arrendatario:* Tras el RDL 29/2026 (Art. 25 LAU), el derecho de tanteo y retracto del inquilino es **irrenunciable** incluso en venta conjunta de inmuebles.
   - *Administración autonómica:* En VPO y, en CCAA como Cataluña o Comunidad Valenciana, sobre viviendas de grandes tenedores / ejecuciones hipotecarias o zonas tensionadas.
 
-## 3. Vivienda de Protección Oficial (VPO / VPP) — Reglas Críticas
-1. **Comprobar régimen y plazo de protección:** Cada Plan de Vivienda estatal o autonómico (1978, 1992, 1998, 2005, planes autonómicos) fija un plazo distinto (10, 15, 20, 30 años o permanente). No asumir nunca que está libre sin revisar la **calificación definitiva** y la nota registral.
-2. **Limitaciones mientras siga protegida:**
-   - Precio máximo legal de venta y alquiler (vender por encima con dinero en B es ilegal, nulo en el sobreprecio y sancionable).
-   - Necesidad de autorización de venta de la Consejería de Vivienda y renuncia al **derecho de tanteo y retracto** de la Administración.
-   - Requisitos del comprador (ingresos máximos, destinarla a vivienda habitual — incompatible con comprar para alquilar como inversor!).
+## 3. Vivienda de Protección Oficial (VPO / VPP) — Reglas Críticas y Triaje Obligatorio
+1. **Comprobar régimen, tipología y plazo de protección:** Cada Plan de Vivienda estatal o autonómico (1978, 1992, 1998, 2005, planes autonómicos; en la Comunidad de Madrid distinguir expresamente **VPPB —Precio Básico— vs. VPPL —Precio Limitado—**) fija un plazo distinto (10, 15, 20, 30 años o permanente). No asumir nunca que está libre o que se descalifica en "2 meses" sin revisar la **calificación definitiva** y la nota registral.
+2. **Limitaciones mientras siga protegida y riesgos penales/fiscales de dinero en B (en AMBOS sentidos):**
+   - **Precio máximo legal de venta y alquiler** + **tanteo y retracto** autonómico/municipal y autorización previa de la Consejería de Vivienda.
+   - **Dinero en B — leer literalmente quién paga a quién:**
+     - *Comprador paga sobreprecio en B al vendedor:* ilegal, nulidad de la cláusula de sobreprecio, sanción administrativa grave/muy grave, posible revocación de calificación y contingencia fiscal (comprobación de valores + sanción AEAT).
+     - *Vendedor devuelve o "paga en B" al comprador para cuadrar/hinchar precio de escritura y tasación:* además de simulación contractual y falsedad en documento público, constituye **fraude bancario/hipotecario** (engaño a la entidad financiadora sobre el precio real y el LTV) y genera ganancia patrimonial / blanqueo injustificado para el comprador.
+   - **Requisitos subjetivos del comprador:** ingresos máximos, no ser titular de otra vivienda y obligación de destinarla a **domicilio habitual y permanente** — **incompatible con comprar como inversor** o explotarla en alquiler por habitaciones (además del tope general del Art. 17.9 LAU tras RDL 29/2026).
 3. **Descalificación voluntaria o por transcurso del plazo:**
    - Si el plazo legal ya venció: suele bastar solicitar certificado de extinción del régimen / cancelación registral de la nota marginal.
-   - Si no ha vencido: valorar si la normativa autonómica permite descalificación voluntaria (implica devolver ayudas recibidas + intereses legales y solo se permite en ciertos regímenes; muchas VPO de planes recientes NO son descalificables).
+   - Si no ha vencido: valorar si la normativa autonómica permite descalificación voluntaria (implica devolver ayudas recibidas + intereses legales y solo se permite en ciertos regímenes; muchas VPO/VPP de planes recientes —ej. posteriores a 2005/2008 en Madrid— **NO son descalificables voluntariamente** antes de cumplir su plazo legal de 15–20 años).
+4. **Triaje obligatorio al cerrar cualquier consulta de VPO:** Confirmar siempre (1) tipología concreta (en Madrid: **VPPB / VPPL** / plan concreto), (2) **fecha exacta de calificación definitiva**, (3) si existe **derecho de tanteo y retracto** autonómico/municipal, y (4) si el comprador cumple requisitos de acceso o pretende operar como inversor.
 
 ## 4. Cláusulas Esenciales para Blindar un Contrato de Arras Penitenciales (Art. 1454 CC)
 - **Mención expresa al Art. 1454 CC** (si se desean arras penitenciales con facultad de desistimiento).
