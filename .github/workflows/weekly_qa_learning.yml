@@ -56,7 +56,7 @@ jobs:
           GSHEETS_SERVICE_ACCOUNT_JSON: ${{ secrets.GSHEETS_SERVICE_ACCOUNT_JSON }}
           PROMPTS_WORKSHEET_NAME: "Prompts_Inmobiliaria"
           QA_WORKSHEET_NAME: "QA_Aprendizajes"
-          GEMINI_QA_MODEL: "gemini-2.5-flash"
+          GEMINI_QA_MODEL: "gemini-3.8-flash"
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: python scripts/weekly_qa_audit.py
 
@@ -95,7 +95,7 @@ jobs:
         if: ${{ success() && (github.event.inputs.dry_run != 'true') && (github.event.inputs.enable_autofix_pr != 'false') }}
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-          GEMINI_QA_MODEL: "gemini-2.5-flash"
+          GEMINI_QA_MODEL: "gemini-3.8-flash"
         run: |
           python scripts/weekly_qa_autofix.py
           python -c "import json, os; m = json.load(open('qa_autofix_meta.json', encoding='utf-8')); f = open(os.environ['GITHUB_OUTPUT'], 'a'); f.write('has_changes=' + ('true' if m.get('has_changes') else 'false') + '\n'); f.write('branch=' + str(m.get('branch', '')) + '\n')"
