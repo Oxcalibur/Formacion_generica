@@ -2869,7 +2869,7 @@ def log_user_prompt(
     if not prompt_text or not worksheet_name:
         return
 
-    target_cols = ["session_id", "timestamp", "username", "role", "arquetipo", "especialistas", "prompt", "response", "doc_attached"]
+    target_cols = ["session_id", "timestamp", "username", "role", "arquetipo", "especialistas", "prompt", "response", "doc_attached", "feedback_usuario"]
 
     if isinstance(doc_attached, str) and doc_attached.strip():
         doc_flag = f"Sí ({doc_attached.strip()})" if doc_attached.strip() not in ("Sí", "No") else doc_attached.strip()
@@ -2878,6 +2878,7 @@ def log_user_prompt(
     else:
         doc_flag = "No"
 
+    ts_now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     try:
         conn = st.connection("gsheets", type=GSheetsConnection)
         url = _get_gsheets_spreadsheet_url()
@@ -2885,7 +2886,7 @@ def log_user_prompt(
         new_prompt_df = pd.DataFrame([
             {
                 "session_id": session_id or "sin_sesion",
-                "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "timestamp": ts_now,
                 "username": (username or "").strip() or "anonimo",
                 "role": role,
                 "arquetipo": arquetipo or "",
@@ -2893,6 +2894,7 @@ def log_user_prompt(
                 "prompt": prompt_text,
                 "response": (response_text or "")[:15000],
                 "doc_attached": doc_flag,
+                "feedback_usuario": "",
             }
         ])
 
@@ -2920,10 +2922,58 @@ def log_user_prompt(
             conn.update(spreadsheet=url, worksheet=worksheet_name, data=updated_df)
         else:
             conn.update(worksheet=worksheet_name, data=updated_df)
+        return ts_now
 
     except Exception as e:
         # Fallo silencioso para no impactar la experiencia de usuario
         print(f"Error al registrar conversación en Google Sheets ({worksheet_name}): {e}")
+        return ts_now
+
+
+def update_prompt_feedback(
+    worksheet_name: str,
+    session_id: str,
+    log_timestamp: str,
+    feedback_value: str,
+) -> bool:
+    """Actualiza la columna `feedback_usuario` (👍/👎 + comentario) en Prompts_Inmobiliaria."""
+    if GSheetsConnection is None or not worksheet_name or not feedback_value:
+        return False
+    try:
+        conn = st.connection("gsheets", type=GSheetsConnection)
+        url = _get_gsheets_spreadsheet_url()
+        df = (
+            conn.read(spreadsheet=url, worksheet=worksheet_name, ttl=0)
+            if url else conn.read(worksheet=worksheet_name, ttl=0)
+        )
+        if df is None or df.empty:
+            return False
+        df = df.dropna(how="all").copy()
+        if "feedback_usuario" not in df.columns:
+            df["feedback_usuario"] = ""
+
+        # Localizar fila exacta por session_id + timestamp (con fallback a la última de la sesión)
+        mask = (
+            df["session_id"].astype(str).str.strip() == str(session_id).strip()
+        ) & (
+            df["timestamp"].astype(str).str.strip() == str(log_timestamp).strip()
+        )
+        idxs = df.index[mask].tolist()
+        if not idxs and session_id:
+            mask_sid = df["session_id"].astype(str).str.strip() == str(session_id).strip()
+            idxs = df.index[mask_sid].tolist()[-1:]
+        if not idxs:
+            return False
+
+        df.loc[idxs[-1], "feedback_usuario"] = str(feedback_value).strip()[:300]
+        if url:
+            conn.update(spreadsheet=url, worksheet=worksheet_name, data=df)
+        else:
+            conn.update(worksheet=worksheet_name, data=df)
+        return True
+    except Exception as e:
+        print(f"Error actualizando feedback_usuario en Google Sheets: {e}")
+        return False
 
 
 def get_logged_prompts(worksheet_name: str):

@@ -127,5 +127,11 @@
     ],
     "ultima_descarga": "2026-11-26",
     "tokens_aprox": 21793
+  },
+  "RADAR_VIVO": {
+    "ruta": "knowledge_base/04_Datos_Volatiles_y_CCAA/04_radar_vivo_mercado_y_normativa.md",
+    "ultima_actualizacion": "2026-11-26",
+    "modelo": "gemini-3.8-flash",
+    "tokens_aprox": 2101
   }
 }

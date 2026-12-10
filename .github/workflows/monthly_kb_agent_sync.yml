@@ -1,0 +1,85 @@
+name: Actualización Agéntica de Base Documental (BOE + Radar Vivo)
+
+on:
+  schedule:
+    # Día 1 y 15 de cada mes a las 07:00 UTC
+    - cron: "0 7 1,15 * *"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Forzar re-descarga completa de normas BOE aunque no cambie la fecha"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  kb-agent-sync:
+    runs-on: ubuntu-latest
+    environment: seguridad
+    steps:
+      - name: Checkout rama FormacionInmobiliaria
+        uses: actions/checkout@v4
+        with:
+          ref: FormacionInmobiliaria
+          fetch-depth: 0
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 lxml google-genai streamlit pypdf
+
+      - name: 1. Ejecutar descargador BOE + Agente de descubrimiento y Radar Vivo
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GEMINI_KB_AGENT_MODEL: "gemini-3.8-flash"
+          FORZAR: ${{ github.event.inputs.forzar || 'false' }}
+        run: |
+          if [ "$FORZAR" = "true" ]; then
+            python "scripts/descargador documentacionv2.py" --con-agente --forzar | tee kb_sync_log.txt
+          else
+            python "scripts/descargador documentacionv2.py" --con-agente | tee kb_sync_log.txt
+          fi
+
+      - name: 2. Validar puerta de regresión offline (23+ casos)
+        run: python scripts/run_qa_regression.py --mode offline
+
+      - name: 3. Abrir Pull Request si hay cambios en knowledge_base/
+        id: check_changes
+        run: |
+          if [ -n "$(git status --porcelain knowledge_base/)" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 4. Commit en rama y creación de PR automática
+        if: ${{ steps.check_changes.outputs.has_changes == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_TAG=$(date +%Y%m%d)
+          BRANCH="kb-sync/auto-${DATE_TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add knowledge_base/
+          git commit -m "chore(kb): actualización automática BOE + radar vivo (${DATE_TAG})"
+          git push --force origin "$BRANCH"
+          gh pr create \
+            --base FormacionInmobiliaria \
+            --head "$BRANCH" \
+            --title "📚 Actualización automática KB: BOE + Radar Vivo (${DATE_TAG})" \
+            --body "$(printf 'Actualización automática generada por el descargador BOE asistido por agente.\n\n### Resumen de ejecución\n```\n%s\n```\n\n✅ Puerta de regresión offline superada.' "$(tail -n 60 kb_sync_log.txt)")" \
+            || echo "PR ya existente actualizado con force push."

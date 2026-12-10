@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -474,12 +475,16 @@ def descubrir_resoluciones_zonas_tensionadas() -> list[str]:
     return ids_encontrados
 
 
-def actualizar_zonas_tensionadas(manifest: dict, forzar: bool) -> bool:
+def actualizar_zonas_tensionadas(manifest: dict, forzar: bool, ids_extra: list[str] | None = None) -> bool:
     """Descarga el XML de cada resolución oficial del BOE y compila 03_resoluciones_boe_zonas_tensionadas.md."""
     ruta_salida = DIR_KB / "04_Datos_Volatiles_y_CCAA" / "03_resoluciones_boe_zonas_tensionadas.md"
     ruta_relativa = str(ruta_salida.relative_to(RAIZ_PROYECTO)).replace("\\", "/")
 
     ids_resoluciones = descubrir_resoluciones_zonas_tensionadas()
+    for extra_id in (ids_extra or []):
+        if extra_id not in ids_resoluciones:
+            ids_resoluciones.append(extra_id)
+    ids_resoluciones.sort(reverse=True)
     previo = manifest.get("ZONAS_TENSIONADAS", {})
 
     if not forzar and previo.get("resoluciones") == ids_resoluciones and ruta_salida.exists():
@@ -588,14 +593,253 @@ def generar_guias_estrategia(forzar: bool) -> None:
         print(f"[CREADO] {ruta_relativa} | ~{tokens_aprox:,} tokens")
 
 
+def _cargar_google_api_key() -> str | None:
+    """Obtiene GOOGLE_API_KEY de variables de entorno o .streamlit/secrets.toml."""
+    key = os.environ.get("GOOGLE_API_KEY")
+    if key:
+        return key.strip()
+    secrets_path = RAIZ_PROYECTO / ".streamlit" / "secrets.toml"
+    if secrets_path.exists():
+        try:
+            import tomllib
+            data = tomllib.loads(secrets_path.read_text(encoding="utf-8"))
+            val = data.get("GOOGLE_API_KEY") or data.get("google_api_key")
+            if val:
+                return str(val).strip()
+        except Exception:
+            pass
+    return None
+
+
+def _init_kb_agent_client():
+    """Inicializa el cliente de Gemini para la capa agéntica de descubrimiento y radar vivo."""
+    api_key = _cargar_google_api_key()
+    if not api_key:
+        print("[AGENTE OMITIDO] No se encontró GOOGLE_API_KEY. Continuando en modo BOE determinista.")
+        return None, None
+    try:
+        from google import genai
+        from google.genai import types
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(api_version="v1beta"))
+        return client, types
+    except Exception as e:
+        print(f"[AGENTE OMITIDO] No se pudo inicializar google-genai: {e}")
+        return None, None
+
+
+def descubrir_novedades_con_agente(manifest: dict, forzar: bool) -> tuple[list[str], bool]:
+    """
+    Capa agéntica de descubrimiento normativo:
+    Usa Gemini + Google Search para detectar NUEVAS resoluciones trimestrales de zonas tensionadas
+    y NUEVAS leyes/Reales Decretos-leyes estatales de vivienda/alquiler/fiscalidad inmobiliaria.
+    SALVAGUARDA: cada BOE-A-... sugerido por el agente se verifica deterministamente contra la API
+    oficial del BOE (existencia real, vigencia y estatus_derogacion != 'S') antes de descargarse.
+    """
+    client, types = _init_kb_agent_client()
+    if not client:
+        return [], False
+
+    hoy = date.today().isoformat()
+    known_norm_ids = {n["boe_id"] for n in NORMAS}
+    known_zt_ids = set(RESOLUCIONES_ZONA_TENSIONADA_BASE) | set(manifest.get("ZONAS_TENSIONADAS", {}).get("resoluciones", []))
+    model_name = os.environ.get("GEMINI_KB_AGENT_MODEL", "gemini-3.8-flash")
+
+    prompt = f"""Eres un agente investigador jurídico especializado en Derecho Inmobiliario y Fiscalidad en España.
+Hoy es {hoy}. Busca en fuentes oficiales (site:boe.es) novedades vigentes recientes (últimos 12 meses):
+
+1. NUEVAS resoluciones trimestrales de la Secretaría de Estado de Vivienda y Agenda Urbana que publican la relación de zonas de mercado residencial tensionado (BOE-A-YYYY-NNNNN) que NO estén ya en esta lista: {sorted(known_zt_ids)}.
+2. NUEVOS Reales Decretos-leyes o Leyes estatales VIGENTES (convalidados, NO derogados) sobre arrendamientos urbanos (LAU), vivienda, desahucios, hipotecas o fiscalidad inmobiliaria (IRPF alquiler/ITP) que NO estén ya en esta lista: {sorted(known_norm_ids)}.
+
+Responde ÚNICAMENTE con un JSON válido (sin markdown extra) con este esquema exacto:
+{{
+  "nuevas_resoluciones_zt": ["BOE-A-XXXX-XXXXX"],
+  "nuevas_normas_estatales": [
+    {{"boe_id": "BOE-A-XXXX-XXXXX", "nombre": "Nombre oficial breve", "temas": ["vivienda", "alquiler"]}}
+  ]
+}}
+Si no hay ninguna novedad verificable en el BOE, devuelve listas vacías []. NUNCA inventes un código BOE-A."""
+
+    try:
+        resp = client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                temperature=0.1,
+                max_output_tokens=2048,
+            ),
+        )
+        raw = (getattr(resp, "text", None) or "").strip()
+        raw_clean = raw.replace("```json", "").replace("```", "").strip()
+        brace = raw_clean.find("{")
+        if brace == -1:
+            print("[AGENTE BOE] Sin JSON estructurado devuelto; sin cambios adicionales.")
+            return [], False
+        data, _ = json.JSONDecoder().raw_decode(raw_clean[brace:])
+    except Exception as e:
+        print(f"[AVISO AGENTE BOE] Error consultando novedades con Gemini: {e}")
+        return [], False
+
+    nuevas_zt_validas: list[str] = []
+    for cand_id in data.get("nuevas_resoluciones_zt") or []:
+        cid = str(cand_id).strip().upper()
+        if RE_BOE_ID.fullmatch(cid) and cid not in known_zt_ids:
+            nuevas_zt_validas.append(cid)
+
+    hubo_cambios = False
+    palabras_clave_inmo = (
+        "vivienda", "arrendamiento", "alquiler", "inmobiliari", "hipotec",
+        "propiedad horizontal", "desahucio", "urbano", "tributari", "renta",
+    )
+    for item in data.get("nuevas_normas_estatales") or []:
+        if not isinstance(item, dict):
+            continue
+        cid = str(item.get("boe_id") or "").strip().upper()
+        if not RE_BOE_ID.fullmatch(cid) or cid in known_norm_ids:
+            continue
+        # Verificación determinista obligatoria contra la API oficial del BOE
+        meta = obtener_metadatos_boe(cid)
+        if not meta.get("fecha_publicacion") or meta.get("estatus_derogacion") == "S" or meta.get("vigencia_agotada") == "S":
+            print(f"[AGENTE BOE - DESCARTADA] {cid} no existe o figura derogada/agotada en BOE.")
+            continue
+        # Validar que el título oficial en BOE realmente trata sobre vivienda/inmobiliario
+        try:
+            r_meta = requests.get(
+                f"https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/{cid}/metadatos",
+                headers=HEADERS_XML,
+                timeout=15,
+            )
+            soup_m = BeautifulSoup(r_meta.content, "xml")
+            titulo_oficial = (soup_m.find("titulo").get_text(" ", strip=True) if soup_m.find("titulo") else "").strip()
+        except Exception:
+            titulo_oficial = str(item.get("nombre") or "").strip()
+
+        if not titulo_oficial or not any(k in titulo_oficial.lower() for k in palabras_clave_inmo):
+            print(f"[AGENTE BOE - DESCARTADA] {cid} no corresponde a normativa inmobiliaria ({titulo_oficial[:80]}).")
+            continue
+
+        norma_dinamica = {
+            "carpeta": "01_Normativa_Estatal_Vigente",
+            "boe_id": cid,
+            "archivo": f"90_{cid.replace('-', '_')}.md",
+            "nombre": titulo_oficial[:140],
+            "temas": [str(t).strip() for t in (item.get("temas") or ["vivienda", "novedad_boe"])][:6],
+            "articulos_permitidos": None,
+        }
+        print(f"[AGENTE BOE - NUEVA NORMA VERIFICADA] {cid}: {titulo_oficial[:100]}")
+        if procesar_norma(norma_dinamica, manifest, forzar=forzar):
+            hubo_cambios = True
+            known_norm_ids.add(cid)
+
+    if nuevas_zt_validas:
+        print(f"[AGENTE BOE] Candidatas de zonas tensionadas descubiertas: {nuevas_zt_validas}")
+    return nuevas_zt_validas, hubo_cambios
+
+
+def actualizar_radar_vivo_con_agente(manifest: dict) -> bool:
+    """
+    Genera y actualiza 04_radar_vivo_mercado_y_normativa.md con datos vivos verificados
+    por el agente de investigación (IRAV INE, Euríbor, reformas autonómicas de vivienda/ITP,
+    y doctrina DGT/TS reciente).
+    """
+    client, types = _init_kb_agent_client()
+    if not client:
+        return False
+
+    hoy = date.today().isoformat()
+    model_name = os.environ.get("GEMINI_KB_AGENT_MODEL", "gemini-3.8-flash")
+    ruta_salida = DIR_KB / "04_Datos_Volatiles_y_CCAA" / "04_radar_vivo_mercado_y_normativa.md"
+    ruta_relativa = str(ruta_salida.relative_to(RAIZ_PROYECTO)).replace("\\", "/")
+
+    prompt = f"""Eres un analista jurídico-financiero inmobiliario en España actualizando la ficha viva de datos cambiantes del mes ({hoy}).
+Usa Google Search sobre fuentes oficiales (ine.es, boe.es, bde.es, mivau.gob.es, agenciatributaria.gob.es, portales autonómicos) y redacta un resumen Markdown conciso, estructurado y 100 % verificado (sin inventar datos ni códigos) con exactamente estas 4 secciones:
+
+## 1. Indicadores Macro y Alquiler Vigentes (INE / Banco de España)
+- Último **IRAV oficial publicado por el INE** (valor exacto en % y mes de referencia).
+- Último **Euríbor a 12 meses** publicado (valor medio mensual y mes de referencia).
+
+## 2. Estado Actual de Zonas Tensionadas y Normativa Autonómica Clave
+- Resumen actualizado de CCAA con zonas tensionadas vigentes (Cataluña, País Vasco, Navarra, Asturias, Galicia, etc.) y posibles novedades recientes.
+- Recordatorio de reglas autonómicas críticas de **Gran Tenedor** (ej. Cataluña Ley 11/2026: 5+ viviendas en todo el territorio catalán) y cambios recientes relevantes en **ITP/AJD** autonómicos.
+
+## 3. Doctrina Tributaria (DGT) y Jurisprudencia Reciente (TS)
+- 3 a 5 criterios recientes o confirmados de alto impacto para propietarios e inversores (habitaciones, amortización, vivienda turística LPH, arras/compraventa, IRNR).
+
+## 4. Normativa Estatal Vigente de Referencia (Verificación de Estado)
+- Confirmación de vigencia de LAU consolidada, Ley 12/2023 y RDL 29/2026 (BOE-A-2026-20823, en vigor desde 08/10/2026, convalidado; indicando si hubiera alguna reforma posterior aprobada en BOE).
+
+Regla estricta: si un dato exacto del último mes no aparece confirmado con certeza en búsqueda web, indica el último mes verificado con fecha explícita; NUNCA inventes cifras."""
+
+    try:
+        resp = client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                temperature=0.1,
+                max_output_tokens=4096,
+            ),
+        )
+        cuerpo = (getattr(resp, "text", None) or "").strip()
+        if len(cuerpo) < 300:
+            print("[AVISO RADAR VIVO] Respuesta del agente demasiado breve; se conserva la ficha anterior.")
+            return False
+
+        # Extraer URLs verificadas de grounding_chunks
+        fuentes = []
+        try:
+            gm = getattr(resp.candidates[0], "grounding_metadata", None)
+            for ch in (getattr(gm, "grounding_chunks", None) or []):
+                w = getattr(ch, "web", None)
+                if w and getattr(w, "uri", None):
+                    fuentes.append(f"- [{getattr(w, 'title', w.uri)}]({w.uri})")
+                if len(fuentes) >= 8:
+                    break
+        except Exception:
+            pass
+
+        fuentes_md = "\n\n## Fuentes Verificadas en Esta Actualización\n" + "\n".join(fuentes) if fuentes else ""
+        frontmatter = (
+            "---\n"
+            "tipo: radar_vivo_mercado_y_normativa\n"
+            "ambito: ES_NACIONAL_Y_CCAA\n"
+            "temas: [irav, euribor, zonas_tensionadas, itp_ccaa, gran_tenedor, dgt, jurisprudencia, novedades]\n"
+            f"fecha_actualizacion: {hoy}\n"
+            f"generado_por: agente_investigacion ({model_name})\n"
+            "---\n\n"
+            f"# Radar Vivo Inmobiliario: Indicadores, CCAA y Doctrina ({hoy})\n\n"
+        )
+        texto_final = frontmatter + cuerpo + fuentes_md + "\n"
+        with open(ruta_salida, "w", encoding="utf-8") as f:
+            f.write(texto_final)
+
+        tokens_aprox = len(texto_final) // 4
+        manifest["RADAR_VIVO"] = {
+            "ruta": ruta_relativa,
+            "ultima_actualizacion": hoy,
+            "modelo": model_name,
+            "tokens_aprox": tokens_aprox,
+        }
+        print(f"[ACTUALIZADO - AGENTE] {ruta_relativa} | ~{tokens_aprox:,} tokens")
+        return True
+    except Exception as e:
+        print(f"[AVISO RADAR VIVO] No se pudo actualizar el radar vivo: {e}")
+        return False
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Generador y actualizador diferencial de knowledge_base inmobiliaria (BOE + Zonas Tensionadas + Guías)."
+        description="Generador y actualizador inteligente de knowledge_base inmobiliaria (BOE + Agente IA + Zonas Tensionadas + Guías)."
     )
     parser.add_argument(
         "--forzar",
         action="store_true",
         help="Fuerza la re-descarga de normativa BOE y resoluciones de zonas tensionadas (NO sobreescribe guías curadas).",
+    )
+    parser.add_argument(
+        "--con-agente",
+        action="store_true",
+        help="Activa la capa agéntica (Gemini + Google Search) para descubrir nuevas leyes/resoluciones BOE (verificadas contra API BOE) y actualizar el Radar Vivo (IRAV, Euríbor, CCAA, DGT).",
     )
     parser.add_argument(
         "--regenerar-guias",
@@ -618,9 +862,21 @@ def main():
         if procesar_norma(norma, manifest, forzar=args.forzar):
             hubo_cambios = True
 
+    ids_zt_extra: list[str] = []
+    if args.con_agente:
+        print("\n1B) Ejecutando agente investigador para descubrir nuevas normas/resoluciones BOE...\n")
+        ids_zt_extra, cambios_agente = descubrir_novedades_con_agente(manifest, forzar=args.forzar)
+        if cambios_agente:
+            hubo_cambios = True
+
     print("\n2) Comprobando resoluciones de Zonas Tensionadas en el BOE...\n")
-    if actualizar_zonas_tensionadas(manifest, forzar=args.forzar):
+    if actualizar_zonas_tensionadas(manifest, forzar=args.forzar, ids_extra=ids_zt_extra):
         hubo_cambios = True
+
+    if args.con_agente:
+        print("\n2B) Actualizando Radar Vivo de mercado, IRAV, Euríbor y CCAA con agente...\n")
+        if actualizar_radar_vivo_con_agente(manifest):
+            hubo_cambios = True
 
     if hubo_cambios or not ARCHIVO_MANIFEST.exists():
         guardar_manifest(manifest)

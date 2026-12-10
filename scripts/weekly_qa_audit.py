@@ -231,10 +231,12 @@ def format_conversations_for_audit(df_new: pd.DataFrame, max_chars: int = 85000)
             arq = str(row.get("arquetipo") or "").strip()
             espec = str(row.get("especialistas") or "").strip()
             doc = str(row.get("doc_attached") or "").strip()
+            fb = str(row.get("feedback_usuario") or "").strip()
             prompt = str(row.get("prompt") or "").strip()
             resp = str(row.get("response") or "").strip()
 
-            meta = f"[{ts_str}] Usuario: {uname or 'N/A'} | Perfil: {role or 'N/A'} | Arquetipo: {arq or 'vacío'} | Especialistas: {espec or 'N/A'} | Doc: {doc or 'N/A'}"
+            fb_part = f" | ⭐ FEEDBACK USUARIO: {fb}" if fb and fb.lower() != "nan" else ""
+            meta = f"[{ts_str}] Usuario: {uname or 'N/A'} | Perfil: {role or 'N/A'} | Arquetipo: {arq or 'vacío'} | Especialistas: {espec or 'N/A'} | Doc: {doc or 'N/A'}{fb_part}"
             lines.append(meta)
             lines.append(f"  USUARIO: {prompt[:1500]}")
             if resp and resp.lower() != "nan":
@@ -399,7 +401,8 @@ CONTEXTO TEMPORAL Y NORMATIVO DE ESTE SISTEMA:
 - La fecha actual es **{fecha_hoy}**.
 - El **Real Decreto-ley 29/2026** (BOE-A-2026-20823, en vigor desde el 08/10/2026 y convalidado por el Congreso; el RDL 28/2026 fue derogado/no convalidado), la **Ley 11/2026 de Cataluña** y la consulta vinculante **DGT V2457-25** son normativa y doctrina oficial vigente cargada en `knowledge_base/`: **NO los marques nunca como futuros o inexistentes**.
 - La arquitectura actual usa un núcleo común (`config.py`) + 4 especialistas componibles (`specialists.py`) + memoria en 2 capas (`perfil_usuario` vs. `caso_actual`).
-- **IMPORTANTE sobre telemetría:** el bloque técnico oculto `[PROFILE_UPDATE]` se extrae y se ELIMINA del texto antes de guardar la columna `response` en Google Sheets. Por tanto, es **100 % normal** que `[PROFILE_UPDATE]` no aparezca en el texto de `ASISTENTE` en los logs; **NUNCA** lo reportes como fallo (solo revisa si el `Arquetipo` o las respuestas muestran incoherencia real).
+- **PRIORIDAD MÁXIMA a valoraciones `👎` de usuarios reales:** Si algún turno lleva `FEEDBACK USUARIO: 👎`, analízalo SIEMPRE primero en la sección de fallos críticos y genera una propuesta concreta de mejora + caso de regresión en `tests/qa_cases.json`.
+- **IMPORTANTE sobre telemetría:** el bloque técnico oculto `[PROFILE_UPDATE]` (y `[SIMULATOR]`) se extrae y se ELIMINA del texto antes de guardar la columna `response` en Google Sheets. Por tanto, es **100 % normal** que `[PROFILE_UPDATE]` o `[SIMULATOR]` no aparezcan en el texto de `ASISTENTE` en los logs; **NUNCA** los reportes como fallo (solo revisa si el `Arquetipo` o las respuestas muestran incoherencia real).
 
 Vas a auditar **{rows_count} nuevas interacciones** agrupadas en **{sessions_count} sesiones** ocurridas entre `{period_start}` y `{period_end}` (solo logs NO analizados previamente, excluyendo pruebas automáticas `qa_auto`).
 

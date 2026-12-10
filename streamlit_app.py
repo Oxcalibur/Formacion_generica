@@ -8,7 +8,7 @@ from logic import (
     get_current_belt, get_next_belt_data, generate_quiz_questions, evaluate_quiz, 
     get_chat_response, load_knowledge_base, generate_dynamic_topics, 
     calculate_roi_metrics, CalculadoraROI, graficar_break_even, graficar_evolucion_roi, 
-    graficar_impacto_aprendizaje, log_user_prompt, get_logged_prompts, analyze_prompt_patterns, graficar_patrones_prompts, 
+    graficar_impacto_aprendizaje, log_user_prompt, update_prompt_feedback, get_logged_prompts, analyze_prompt_patterns, graficar_patrones_prompts, 
     calculate_historical_improvement_rate, load_multimedia_resources, extract_ephemeral_document, generate_pdf_bytes,
     get_default_session_profile, aplicar_motor_a_perfil, reset_case_state, split_profile_layers
 )
@@ -365,6 +365,48 @@ if mode == get_text("nav_assistant"):
                     for src in msg["web_sources"]:
                         st.markdown(f"- [{src.get('title', 'Fuente')}]({src.get('url', '#')})")
 
+            # Valoración rápida 👍 / 👎 conectada a la auditoría QA semanal
+            if msg["role"] == "assistant" and msg_idx > 0:
+                saved_fb = msg.get("user_feedback")
+                if saved_fb:
+                    st.caption(f"Valoración registrada: **{saved_fb}**")
+                else:
+                    fb_col1, fb_col2, fb_col3 = st.columns([1.1, 1.4, 5.5])
+                    ws_name = CLIENT_CONFIG.get("prompts_worksheet_name")
+                    with fb_col1:
+                        if st.button("👍 Útil", key=f"fb_up_{msg_idx}", use_container_width=True):
+                            msg["user_feedback"] = "👍 Útil"
+                            if CLIENT_CONFIG.get("log_prompts", False) and ws_name:
+                                update_prompt_feedback(
+                                    ws_name,
+                                    st.session_state.chat_session_id,
+                                    msg.get("log_timestamp", ""),
+                                    "👍 Útil",
+                                )
+                            st.rerun()
+                    with fb_col2:
+                        if st.button("👎 Mejorable", key=f"fb_down_{msg_idx}", use_container_width=True):
+                            msg["show_fb_comment"] = True
+                            st.rerun()
+                    if msg.get("show_fb_comment"):
+                        fb_note = st.text_input(
+                            "¿Qué faltó o qué mejorarías? (opcional, 1 línea)",
+                            key=f"fb_note_input_{msg_idx}",
+                            placeholder="Ej. faltó incluir el seguro de impago o citó una fecha antigua...",
+                        )
+                        if st.button("Enviar valoración 👎", key=f"fb_send_{msg_idx}"):
+                            fb_str = f"👎 Mejorable: {fb_note.strip()}" if fb_note.strip() else "👎 Mejorable"
+                            msg["user_feedback"] = fb_str
+                            msg["show_fb_comment"] = False
+                            if CLIENT_CONFIG.get("log_prompts", False) and ws_name:
+                                update_prompt_feedback(
+                                    ws_name,
+                                    st.session_state.chat_session_id,
+                                    msg.get("log_timestamp", ""),
+                                    fb_str,
+                                )
+                            st.rerun()
+
     # Panel siempre visible justo encima del chat para adjuntar documento temporal (solo en memoria)
     with st.container(border=True):
         col_title, col_export, col_case, col_new = st.columns([2.8, 1.15, 1.15, 1.2])
@@ -498,12 +540,13 @@ if mode == get_text("nav_assistant"):
                 st.session_state.last_simulator_params = simulator_data
 
         # Registrar turno completo (prompt + respuesta + session_id + arquetipo + especialistas + nombre de doc si aplica) en Google Sheets para QA
+        logged_ts = ""
         if CLIENT_CONFIG.get("log_prompts", False):
             worksheet = CLIENT_CONFIG.get("prompts_worksheet_name")
             if worksheet:
                 active_doc_obj = st.session_state.get("ephemeral_doc")
                 doc_attached_label = active_doc_obj.get("name") if isinstance(active_doc_obj, dict) and active_doc_obj.get("name") else False
-                log_user_prompt(
+                logged_ts = log_user_prompt(
                     prompt_final,
                     worksheet,
                     st.session_state.user_role,
@@ -513,7 +556,7 @@ if mode == get_text("nav_assistant"):
                     arquetipo=str(st.session_state.user_profile_memory.get("arquetipo_detectado") or ""),
                     username=st.session_state.get("username", "anonimo"),
                     especialistas=specialists_badge,
-                )
+                ) or ""
 
         # Guardar la respuesta estructurada (texto + especialistas + recomendaciones + documentos PDF + simulador + fuentes web) en el historial
         st.session_state.chat_history.append({
@@ -525,6 +568,7 @@ if mode == get_text("nav_assistant"):
             "web_sources": web_sources,
             "specialists_badge": specialists_badge,
             "case_switched": case_switched,
+            "log_timestamp": logged_ts,
         })
         st.rerun()
 # --- Pantalla 1B: Simulador Interactivo de Inversión ---
