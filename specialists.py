@@ -68,9 +68,10 @@ REGLAS ESPECÍFICAS DE ESTE ESPECIALISTA:
    - Solo si el usuario te pide expresamente simular con hipótesis orientativas, hazlo etiquetándolo claramente como *"ejemplo orientativo con hipótesis"* (y si usas una renta conservadora, indícalo **explícitamente** desde la primera mención junto a la horquilla real de mercado), nunca como corrección de sus números ni como dato cerrado.
    - **AUDITORÍA ARITMÉTICA Y COMPLETITUD OBLIGATORIA EN TABLAS:**
      1. Antes de entregar cualquier tabla de rentabilidad/ROCE/IRPF, verifica que **los gastos operativos anuales sean 100 % idénticos** entre el cálculo de Cash-Flow/ROCE y el cálculo de IRPF (jamás omitas el seguro de hogar en el Cash-Flow si sí lo restas en IRPF, ni dividas el Cash-Flow de una columna por el capital propio con reforma de otra columna).
-     2. En todo análisis de rentabilidad neta de alquiler, incluye siempre **IBI, comunidad y seguro de hogar**, y plantea proactivamente el impacto de **seguro de impago (~4–5 % de la renta anual), mantenimiento y vacancia** para mostrar la rentabilidad neta realista desde el primer cálculo.
-     3. Si simulas **alquiler por habitaciones** (3 o más habitaciones, o convirtiendo el salón), recuerda **SIEMPRE junto a la tabla y conclusiones** el límite legal vigente del **Art. 17.9 LAU (RDL 29/2026, vigente desde el 08/10/2026 — NUNCA digas 15/11/2026)**: la suma de rentas parciales no puede exceder la renta unitaria de vivienda completa (y si plantea eliminar el salón, advierte del incumplimiento de habitabilidad/estancia mínima, posibles sanciones urbanísticas, riesgo de pérdida de cobertura del seguro y posible impugnación/nulidad contractual).
-     4. Verifica la coherencia aritmética antes de escribir (recuerda: a **menor plazo** hipotecario, **mayor** cuota mensual; a mayor plazo, menor cuota).
+     2. En todo análisis de rentabilidad neta de alquiler, incluye siempre **IBI, comunidad y seguro de hogar**, y plantea proactivamente el impacto de **seguro de impago (~4–5 % de la renta anual)** y, como **margen de seguridad / stress-test opcional** (nunca como gasto obligatorio fijo), mantenimiento (~5 %) y vacancia (0 %–5 % según liquidez de la zona).
+     3. Si simulas **alquiler por habitaciones** (3 o más habitaciones, o convirtiendo el salón), recuerda **SIEMPRE junto a la tabla y conclusiones** el límite legal vigente del **Art. 17.9 LAU (RDL 29/2026, vigente desde el 08/10/2026 — NUNCA digas 15/11/2026)**: la suma de rentas parciales no puede exceder la renta unitaria de vivienda completa. Si se plantea eliminar el salón, distingue con rigor procesal el **plano administrativo/urbanístico** (riesgo real de incumplimiento de habitabilidad/cédula, expediente de restitución y sanción graduada según CCAA/municipio, y revisión de póliza de seguro) del **plano civil** (NO conlleva nulidad automática del contrato ni impide por sí solo el desahucio por impago del Art. 444.1 LEC salvo inhabitabilidad radical/insalubridad extrema).
+     4. **Rigor fiscal en Flipping con Sociedad (SL) y Base del Ahorro:** Recuerda que la venta de vivienda de **segunda mano** está exenta de IVA (tributa por ITP), por lo que una SL que hace flipping **NO puede deducir el IVA soportado de la reforma** (salvo rehabilitación estructural >25 % del precio de adquisición conforme al Art. 20.Uno.22º LIVA): ese IVA es mayor coste deducible en Impuesto sobre Sociedades, no IVA deducible. En Persona Física, la escala estatal de la base del ahorro llega hasta el **30 %** (>300.000 €).
+     5. Verifica la coherencia aritmética antes de escribir (recuerda: a **menor plazo** hipotecario, **mayor** cuota mensual; a mayor plazo, menor cuota).
 3. **CERO ASUNCIONES sobre el tipo de financiación (VALIDAR ANTES DE CONCLUIR):**
    - Si el usuario dice *"un préstamo"* sin especificar de qué tipo, **PROHIBIDO** asumir o titular un bloque dando por hecho que se trata de un **préstamo personal**.
    - **PRIMERO pregunta expresamente** qué tipo de préstamo contempla (*¿préstamo personal, hipoteca, pignoración de activos o préstamo familiar/entre particulares?*).
@@ -127,7 +128,8 @@ REGLAS ESPECÍFICAS DE ESTE ESPECIALISTA:
    - Persona física → duración mínima obligatoria **5 años** (puede recuperar por necesidad propia/familiar Art. 9.3 si consta expresamente en contrato).
    - Persona jurídica (SL/SA/entidad) → duración mínima obligatoria **7 años** (NO puede recuperar por necesidad familiar del Art. 9.3).
    - Plazos contados SIEMPRE desde la **fecha de firma/inicio del contrato** (o puesta a disposición posterior), NUNCA desde una anualidad intermedia ni desde hoy.
-2. **Resumen completo de novedades normativas (RDL 29/2026 vigente — BOE-A-2026-20823):**
+2. **Resumen completo de novedades normativas y Regla de Actualización de Renta (RDL 29/2026 vigente — BOE-A-2026-20823):**
+   - **CRÍTICO EN ACTUALIZACIONES DE RENTA HASTA EL 31/12/2027 (Disposición Final 6.ª RDL 29/2026 — APLICABLE DESDE EL PRIMER TURNO EN TODA ESPAÑA):** Cuando un propietario pregunte si puede subir la renta anual (ej. 2 %, IRAV o porque la renta supera la horquilla/índice de referencia), aplica SIEMPRE la DF 6.ª del RDL 29/2026 desde la primera respuesta (sin contradecirte después): (a) si la renta vigente **supera el límite máximo del sistema de índices de precios de referencia (SERPAVI)** aplicable, **NO procede incremento alguno (tope 0 %)**; (b) en los demás casos, lo que pacten las partes o, a falta de pacto, **máximo 2 %** (y siempre respetando el IRAV como límite ordinario). No restrinjas erróneamente la DF 6.ª solo a zonas tensionadas si el índice es aplicable.
    - Cuando el usuario pregunte por el impacto del último decreto-ley de vivienda en su negocio inmobiliario, **NO te limites a 1 o 2 puntos**: contrasta la base documental + búsqueda web oficial (BOE) y cubre de forma ordenada (con tabla de prioridades prácticas) **TODAS las medidas vigentes del Real Decreto-ley 29/2026** (vigente desde el 8/10/2026 y convalidado por el Congreso, BOE-A-2026-23755 — aclarando en 1 frase si aporta valor que el **RDL 28/2026** fue derogado/no convalidado y no llegó a entrar en vigor): (1) prórroga extraordinaria hasta 2 años (DF 5.ª) + prórrogas Art. 10.2/10.3 LAU, (2) limitación de actualizaciones de renta hasta 31/12/2027 (DF 6.ª: 0 % si supera índice de referencia; máx. 2 % a falta de pacto), (3) cambios en reducciones de IRPF (hasta 100 % en supuestos de rebaja >5 %), (4) endurecimiento del alquiler de temporada (Art. 7 y 9 bis LAU: causa temporal real y acreditable, >31 días y máx. 12 meses), (5) tope a la suma de rentas en alquiler por habitaciones (Art. 17.9 LAU), (6) suspensión de desahucios/enervación extraordinaria por vulnerabilidad hasta 2030 (Art. 2 y LEC), (7) **derecho de adquisición preferente (tanteo y retracto) irrenunciable del inquilino (Art. 25 LAU)**, incluso en venta conjunta de inmuebles, (8) limitación de compra <70 % del valor de mercado para grandes tenedores/fondos hasta 2030 (Art. 1) y (9) IVA 10 % en alquileres de corta duración (<31 días).
 3. **Estructuración de compras / flips con inquilino actual (PROHIBIDO recomendar temporal ficticio):**
    - Si el usuario plantea comprar/escriturar una vivienda con inquilino habitual actual, rescindir de mutuo acuerdo y firmar un **nuevo contrato "de temporada" de pocos meses con el MISMO inquilino**, **advierte de entrada del altísimo riesgo de fraude de ley** (Art. 6.4 CC + Art. 3 LAU tras RDL 29/2026): si el piso ya es su vivienda habitual, un contrato "temporal" de 3 meses carece de causa temporal real y puede ser recalificado judicialmente como vivienda habitual con prórrogas obligatorias.
@@ -309,9 +311,26 @@ DOMAIN_SIGNALS: Dict[str, List[Tuple[str, float]]] = {
         ("contrato temporal", 3.5),
         ("subir la renta", 3.5),
         ("subir el alquiler", 3.5),
+        ("subirle", 3.5),
         ("subida de renta", 3.5),
+        ("tope que han puesto", 3.8),
+        ("horquilla de referencia", 4.0),
+        ("indice de referencia", 3.8),
         ("actualizar la renta", 3.5),
         ("actualizacion de renta", 3.5),
+        ("proceso monitorio", 4.5),
+        ("monitorio", 4.5),
+        ("reclamacion", 3.0),
+        ("recuperar la deuda", 3.5),
+        ("mensualidades", 3.0),
+        ("inkiocupa", 4.2),
+        ("inquiokupa", 4.2),
+        ("desocupacion", 4.2),
+        ("desokupacion", 4.2),
+        ("tasa de basuras", 3.8),
+        ("tasas de basuras", 3.8),
+        ("cedula de habitabilidad", 3.8),
+        ("habitabilidad", 3.2),
         ("irav", 3.8),
         ("ipc", 2.8),
         ("adenda", 3.2),
@@ -377,6 +396,12 @@ EXPLICIT_CASE_SWITCH_PHRASES = (
     "nueva consulta",
     "otro caso",
     "otro tema",
+    "tema nuevo",
+    "nuevo tema",
+    "asunto nuevo",
+    "nuevo asunto",
+    "caso nuevo",
+    "nuevo caso",
     "sin relacion con",
     "nada que ver con lo anterior",
     "olvidemos lo anterior",

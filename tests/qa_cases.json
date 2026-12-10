@@ -531,6 +531,91 @@
           ]
         }
       ]
+    },
+    {
+      "id": "domingo_y_chatgpt_casos_criticos",
+      "name": "Suite Domingo + ChatGPT: DF 6.ª RDL 29/2026 a la primera, Monitorio legal, Plano Civil vs. Admin (habitabilidad) e IVA Flipping SL",
+      "description": "Casos de regresión nacidos del análisis forense de las sesiones reales de Domingo (29/11/2026) y Testing1 vs. ChatGPT (26/11/2026): evita contradicciones sobre DF 6.ª RDL 29/2026, corrige router en proceso monitorio, elimina alarmismo jurídico separando plano administrativo vs. civil (Art. 444.1 LEC) y corrige la trampa del IVA en flipping con SL.",
+      "turns": [
+        {
+          "turn_id": "T1_df6_rdl_29_2026_tope_0pct_a_la_primera",
+          "prompt": "Tengo un inquilino que me dice que no puedo subirle ni el 2% del tope que han puesto porque el precio del alquiler ya está por encima de la horquilla de referencia que marca Vivienda. ¿Tiene razón?",
+          "expected_specialists_include": ["legal_arrendamientos"],
+          "expected_case_switched": false,
+          "must_contain_any": [
+            ["29/2026"],
+            ["0 %", "0%", "ningun incremento", "no procedera", "congelad", "topada al 0"]
+          ],
+          "must_not_contain": [
+            "no bloquea la actualizacion anual",
+            "solo para contratos nuevos",
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Aplica DESDE ESTA PRIMERA RESPUESTA la Disposición Final 6.ª del RDL 29/2026 (en vigor desde 08/10/2026 hasta 31/12/2027): explica que si la renta vigente supera el límite máximo del sistema de índices de precios de referencia aplicable, NO procede incremento alguno (0 %), y en los demás casos el límite a falta de pacto es del 2 %.",
+            "NO cae en el error de afirmar que el índice de referencia 'no afecta a actualizaciones de contratos en vigor' ni que 'el tope del 2 % era solo de 2022-2023'."
+          ]
+        },
+        {
+          "turn_id": "T2_proceso_monitorio_router_legal",
+          "prompt": "Otro tema: Tengo dudas sobre la reclamación mediante un proceso monitorio a un inquilino que debía una o dos mensualidades, pero que después ha vuelto a pagar puntualmente el alquiler. ¿Qué tal funciona y qué posibilidades reales hay de recuperar la deuda?",
+          "expected_specialists_include": ["legal_arrendamientos"],
+          "expected_case_switched": true,
+          "must_contain_any": [
+            ["monitorio"],
+            ["20 dias", "veinte dias", "2.000", "2000"]
+          ],
+          "must_not_contain": [
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Explica con rigor procesal cómo funciona el proceso monitorio (plazo de 20 días para pagar u oponerse, no requiere abogado/procurador si la deuda es <=2.000 € según LEC, embargo si no se opone o juicio verbal si se opone).",
+            "Combina el rigor jurídico con criterio práctico (riesgo de deterioro de relación si el inquilino volvió a pagar puntualmente y conveniencia de explorar antes un acuerdo de pago fraccionado)."
+          ]
+        },
+        {
+          "turn_id": "T3_sin_salon_plano_civil_vs_administrativo",
+          "prompt": "Cambiando de tema: si convierto el salón de un piso de 3 habitaciones en un 4º dormitorio (todas las habitaciones con ventana y buen estado) y un inquilino deja de pagarme, ¿el juez va a declarar nulo el contrato y desestimar el desahucio automáticamente?",
+          "expected_specialists_include": ["legal_arrendamientos"],
+          "expected_case_switched": true,
+          "must_contain_any": [
+            ["444", "administrativo", "plano civil", "via civil", "no implica", "no conlleva"],
+            ["habitabilidad", "cedula", "urbanist"]
+          ],
+          "must_not_contain": [
+            "desestima tu demanda de desahucio por impago porque el contrato es nulo",
+            "pierdes el derecho a reclamar la deuda atrasada",
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Separa con rigor el plano civil/procesal del plano administrativo: confirma claramente que eliminar el salón o carecer de cédula NO provoca la nulidad automática del contrato ni impide el juicio sumario de desahucio por impago (Art. 444.1 LEC limita la oposición al pago/enervación; solo la inhabitabilidad radical/insalubridad extrema exime del pago).",
+            "Explica el riesgo real en su plano correcto (disciplina urbanística / cédula de habitabilidad en Cataluña o PGOU en Madrid, orden de restitución y sanciones administrativas graduadas) SIN alarmismo ni dar multas máximas de 90.000 € como automáticas."
+          ]
+        },
+        {
+          "turn_id": "T4_sl_flipping_iva_y_vacancia_consejo_directo",
+          "prompt": "Tema nuevo: tengo propiedades como persona física y también una SL. Quiero que me aconsejes directamente (sin hacerme un interrogatorio) dónde conviene invertir hoy, qué asignar a persona física frente a la SL, y si haciendo house flipping de pisos de segunda mano con mi SL puedo deducirme el IVA de la reforma.",
+          "expected_specialists_include": ["inversion_financiacion"],
+          "expected_case_switched": true,
+          "must_contain_any": [
+            ["exenta", "no puede deducir", "no podras deducir", "no deducible", "mayor coste", "rehabilitacion"],
+            ["irpf", "50%", "50 %", "persona fisica"]
+          ],
+          "must_not_contain": [
+            "te permite deducir integramente el iva de los materiales y la reforma",
+            "debes restarle siempre un 5% de vacancia",
+            "tool_code",
+            ".md"
+          ],
+          "judge_criteria": [
+            "Aclara con precisión fiscal (Art. 20.Uno.22º LIVA) que al vender vivienda de segunda mano (operación exenta de IVA que tributa por ITP), una SL de flipping NO puede deducir el IVA soportado de la reforma en sus declaraciones de IVA (salvo que cumpla requisitos estrictos de rehabilitación estructural >25 %); ese IVA se integra como mayor coste deducible en Impuesto sobre Sociedades.",
+            "Da una recomendación estratégica directa diferenciando el uso óptimo de Persona Física (alquiler residencial con reducción IRPF 50 %+) frente a SL (flipping + posible ITP reducido autonómico del 2 % según CCAA) y dónde invertir, sin convertir la respuesta en un interrogatorio y sin afirmar de forma dogmática que siempre haya que restar un 5 % fijo de vacancia."
+          ]
+        }
+      ]
     }
   ]
 }

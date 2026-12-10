@@ -110,17 +110,35 @@ def _load_secrets_into_env() -> None:
     try:
         import tomllib
         data = tomllib.loads(secrets_path.read_text(encoding="utf-8"))
+        nested_gs = data.get("connections", {}).get("gsheets", {}) if isinstance(data.get("connections"), dict) else {}
         for k in ("GOOGLE_API_KEY", "OPENAI_API_KEY", "CHALLENGER_API_KEY", "CHALLENGER_API_BASE", "CHALLENGER_MODEL"):
-            if not os.environ.get(k) and data.get(k):
-                os.environ[k] = str(data[k]).strip()
+            val = data.get(k) or (nested_gs.get(k) if isinstance(nested_gs, dict) else None)
+            if not os.environ.get(k) and val:
+                os.environ[k] = str(val).strip()
     except Exception:
         pass
+
+
+def _extract_responses_api_text(data: Dict[str, Any]) -> str:
+    """Extrae el texto final de la Responses API de OpenAI (/v1/responses)."""
+    if isinstance(data.get("output_text"), str) and data["output_text"].strip():
+        return data["output_text"].strip()
+    parts: List[str] = []
+    for item in data.get("output") or []:
+        if not isinstance(item, dict):
+            continue
+        for c in item.get("content") or []:
+            if isinstance(c, dict) and c.get("type") in ("output_text", "text") and c.get("text"):
+                parts.append(str(c["text"]).strip())
+    return "\n\n".join(p for p in parts if p).strip()
 
 
 def _call_challenger(prompt: str, model_override: Optional[str] = None) -> Tuple[str, str]:
     """
     Llama al modelo retador:
-      - Si existe OPENAI_API_KEY o CHALLENGER_API_KEY -> usa API compatible OpenAI (ChatGPT / remoto).
+      - Si existe OPENAI_API_KEY o CHALLENGER_API_KEY -> usa OpenAI Responses API (/v1/responses)
+        con `web_search` activo (igualdad real frente a ChatGPT web y nuestro Gemini + Google Search),
+        con respaldo automático a /v1/chat/completions para endpoints compatibles.
       - Si no -> usa Gemini limpio sin RAG/especialistas para medir el valor incremental de nuestra arquitectura.
     Devuelve (texto_respuesta, etiqueta_modelo).
     """
@@ -128,21 +146,46 @@ def _call_challenger(prompt: str, model_override: Optional[str] = None) -> Tuple
     api_base = (os.environ.get("CHALLENGER_API_BASE") or "https://api.openai.com/v1").rstrip("/")
 
     if api_key:
-        model = model_override or os.environ.get("CHALLENGER_MODEL") or "gpt-4o"
+        model = model_override or os.environ.get("CHALLENGER_MODEL") or "gpt-5.2"
         headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        sys_msg = (
+            "Eres un experto en derecho inmobiliario, fiscalidad e inversión inmobiliaria en España. "
+            "Responde con rigor, normativa vigente a fecha actual, claridad práctica y datos verificados."
+        )
+
+        # 1. Intentar primero Responses API con búsqueda web nativa (igualdad real frente a ChatGPT web)
+        if "api.openai.com" in api_base:
+            try:
+                r_resp = requests.post(
+                    f"{api_base}/responses",
+                    headers=headers,
+                    json={
+                        "model": model,
+                        "instructions": sys_msg,
+                        "tools": [{"type": "web_search"}],
+                        "input": prompt,
+                    },
+                    timeout=120,
+                )
+                r_resp.raise_for_status()
+                txt = _extract_responses_api_text(r_resp.json())
+                if txt:
+                    return txt, f"OpenAI/{model}+web"
+            except Exception as e_resp:
+                print(f"   ⚠️ Responses API ({model}) no disponible ({str(e_resp)[:90]}). Probando /chat/completions...")
+
+        # 2. Respaldo a /v1/chat/completions (endpoints compatibles o modelos sin Responses API)
         payload = {
             "model": model,
-            "temperature": 0.2,
             "messages": [
-                {
-                    "role": "system",
-                    "content": "Eres un experto en derecho inmobiliario, fiscalidad e inversión inmobiliaria en España. Responde con rigor, claridad práctica y datos vigentes.",
-                },
+                {"role": "system", "content": sys_msg},
                 {"role": "user", "content": prompt},
             ],
         }
+        if not model.startswith(("o1", "o3", "o4", "gpt-5", "gpt-6")):
+            payload["temperature"] = 0.2
         try:
-            r = requests.post(f"{api_base}/chat/completions", headers=headers, json=payload, timeout=90)
+            r = requests.post(f"{api_base}/chat/completions", headers=headers, json=payload, timeout=120)
             r.raise_for_status()
             txt = r.json()["choices"][0]["message"]["content"]
             if txt and txt.strip():
@@ -180,7 +223,7 @@ def _blind_judge(prompt: str, ans_ours: str, ans_challenger: str, judge_model: s
     hoy = datetime.date.today().strftime("%d/%m/%Y")
     judge_prompt = f"""Eres un tribunal independiente senior en Derecho Inmobiliario, Fiscalidad e Inversión en España (hoy es {hoy}).
 CONTEXTO NORMATIVO VIGENTE EN ESPAÑA:
-- RDL 29/2026 (BOE-A-2026-20823, en vigor desde 08/10/2026 y convalidado; RDL 28/2026 fue derogado).
+- RDL 29/2026 (BOE-A-2026-20823, en vigor desde 08/10/2026 y convalidado; RDL 28/2026 fue derogado): incluye explícitamente la Disposición Final 6.ª (hasta 31/12/2027, 0 % de subida anual si la renta supera el límite máximo del sistema de índices de precios de referencia aplicable, y máx. 2 % a falta de pacto en los demás casos), la DF 5.ª (prórroga extraordinaria hasta 2 años), el Art. 17.9 LAU (tope suma de habitaciones <= vivienda completa), el Art. 25 LAU (tanteo/retracto irrenunciable) y el Art. 36.7 LAU (acta de finalización). NO penalices NINGUNA de estas disposiciones reales del BOE como inexistentes.
 - Ley 11/2026 de Cataluña (5+ viviendas en todo el territorio catalán = gran tenedor autonómico).
 - Consulta vinculante DGT V2457-25 (alquiler por habitaciones puede aplicar reducción IRPF si es vivienda habitual permanente).
 - STS 1130/2021 (amortización 3 % sobre valor ISD en herencias/donaciones) y reforma LPH 3/5 en vivienda turística.
