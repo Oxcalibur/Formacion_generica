@@ -7,7 +7,7 @@ fecha_publicacion_boe: 20261007
 fecha_vigencia_boe: 20261008
 estatus_derogacion: N
 fecha_actualizacion_boe: 20261113T084620Z
-fecha_descarga: 2026-11-26
+fecha_descarga: 2026-12-10
 bloques_vigentes: 46
 ---
 

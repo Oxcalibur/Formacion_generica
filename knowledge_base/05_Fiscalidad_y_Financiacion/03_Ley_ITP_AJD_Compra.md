@@ -6,8 +6,8 @@ temas: [itp, valor_referencia, impuestos_compra]
 fecha_publicacion_boe: 19931020
 fecha_vigencia_boe: 19931021
 estatus_derogacion: N
-fecha_actualizacion_boe: 20261126T065532Z
-fecha_descarga: 2026-11-26
+fecha_actualizacion_boe: 20261201T121300Z
+fecha_descarga: 2026-12-10
 bloques_vigentes: 6
 ---
 
@@ -115,11 +115,10 @@ De 1.923,25 a 3.846,48
 14,42
 De 3846,49 a 7.692,95
 30,77
-De 7.692,96 en adelante, 0,024040 euros por cada 6,01 o fracción.
+De 7.692,96 en adelante, 0,024040 euros por cada 6,01 euros o fracción.
 Podrá satisfacerse la deuda tributaria mediante la utilización de efectos timbrados en los arrendamientos de fincas urbanas, según la escala anterior.
 2. El impuesto se liquidará en metálico cuando en la constitución de arrendamientos no se utilicen efectos timbrados para obtener la cuota tributaria.
 3. La transmisión de valores tributará según la siguiente escala:
-:
 Euros
 Hasta 60,10 euros
 0,06
@@ -135,5 +134,5 @@ De 1.803,05 a 6.010,12
 7,21
 De 6.010,13 a 12.020,24
 14,42
-Exceso: 0,066111 euros por cada 60,10 o fracción.
+Exceso: 0,066111 euros por cada 60,10 euros o fracción.
 Se convierten a euros las cuantías contempladas en los apartados 1 y 3 por el apartado 5 de la Resolución de 27 de abril de 2001. Ref. BOE-A-2001-8543

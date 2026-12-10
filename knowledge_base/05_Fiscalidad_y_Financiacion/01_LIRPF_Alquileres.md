@@ -7,7 +7,7 @@ fecha_publicacion_boe: 20061129
 fecha_vigencia_boe: 20070101
 estatus_derogacion: N
 fecha_actualizacion_boe: 20261125T115541Z
-fecha_descarga: 2026-11-26
+fecha_descarga: 2026-12-10
 bloques_vigentes: 6
 ---
 

@@ -6,8 +6,8 @@ temas: [desahucio, impago, enervacion, vulnerabilidad, juicio_verbal]
 fecha_publicacion_boe: 20000108
 fecha_vigencia_boe: 20010108
 estatus_derogacion: N
-fecha_actualizacion_boe: 20261126T090623Z
-fecha_descarga: 2026-11-26
+fecha_actualizacion_boe: 20261130T134005Z
+fecha_descarga: 2026-12-10
 bloques_vigentes: 17
 ---
 
